@@ -8,7 +8,7 @@ namespace tion {
 namespace auto_co2 {
 
 static const char *const TAG = "pi_controller";
-static const char *const PI_CONTROLLER_VERSION = "v1.4.3";
+static const char *const PI_CONTROLLER_VERSION = "v1.4.4";
 
 void PIController::reset(float kp, float ti, int db) {
   this->kp_ = kp;
