@@ -87,7 +87,7 @@ float PIController::update(int setpoint, int current) {
   const float v_oa = -this->kp_ * (e_db + (this->ib_ / this->ti_));
   const float v_oa_out = std::clamp(v_oa, this->v_oa_min_, this->v_oa_max_);
 
-  ESP_LOGV(TAG,
+  TION_LOGV(TAG,
            "[%s] sp=%dppm, cur=%dppm, e_db=%dppm, dt=%.1fs, ib=%.2fmin*ppm, raw=%.2fm3/h, out=%.2fm3/h [%.0f..%.0fm3/h] (kp=%.4f, ti=%.1f, db=%d)",
            PI_CONTROLLER_VERSION, setpoint, current, e_db, dt_s, this->ib_, v_oa, v_oa_out,
            this->v_oa_min_, this->v_oa_max_, this->kp_, this->ti_, this->db_);
