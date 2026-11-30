@@ -985,19 +985,23 @@ uint8_t TionApiBase::auto_pi_update_(uint16_t current) {
   TION_LOGV(TAG, "Auto PI rate: %.2f", rate);
   if (rate > 0.0f) {
     const uint8_t cur_speed = this->state_.get_fan_speed();
-    constexpr float HYSTERESIS = 1.6f;
+    constexpr float HYSTERESIS_UP_RATIO = 0.25f;    // +25% шага для перехода вверх
+    constexpr float HYSTERESIS_DOWN_RATIO = 0.10f;  // -10% шага для удержания текущей ступени
 
-    // приводим m^3/h в скорость вентиляции с гистерезисом
+    // приводим m^3/h в скорость вентиляции с асимметричным пропорциональным гистерезисом
     for (auto i = this->traits_.max_fan_speed; i > 0; i--) {
-      float test = this->traits_.auto_prod[i - 1];
-      if (i == this->auto_min_fan_speed_ + 1) {
-        // для первой рабочей ступени сдвигаем порог включения вверх, так как rate ограничен снизу auto_prod[min]
-        if (cur_speed <= this->auto_min_fan_speed_) {
-          test += HYSTERESIS;
-        }
-      } else if (i <= cur_speed) {
-        test -= HYSTERESIS;
+      const float base = this->traits_.auto_prod[i - 1];
+      const float step = this->traits_.auto_prod[i] - base;
+      float test = base;
+
+      if (i > cur_speed) {
+        // переход на более высокую скорость: требуем запас +25% от шага ступени
+        test += step * HYSTERESIS_UP_RATIO;
+      } else {
+        // удержание текущей (или более низкой) скорости: сбрасываем только при падении ниже -10% шага
+        test -= step * HYSTERESIS_DOWN_RATIO;
       }
+
       if (rate > test) {
         // отсечем нижний предел
         if (i < this->auto_min_fan_speed_) {
