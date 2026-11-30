@@ -552,6 +552,10 @@ void TionApiBase::notify_state_(uint32_t request_id) {
     delete call;
   }
 
+#ifdef TION_ENABLE_PI_CONTROLLER
+  this->auto_pause_check_();
+#endif
+
   if (this->on_state_) {
     this->on_state_(this->state_, request_id);
   }
@@ -673,6 +677,9 @@ void TionApiBase::boost_enable_(uint16_t boost_time, TionStateCall *call) {
   this->boost_save_.boost_fan_speed = target_fan_speed;
   // дополнительно оставим авто-режим в текущем положении
   call->set_auto_state(this->state_.auto_state);
+#ifdef TION_ENABLE_PI_CONTROLLER
+  this->auto_pause_check_();
+#endif
 }
 
 void TionApiBase::boost_save_state_() { this->boost_save_.from_state(this->state_); }
@@ -856,8 +863,13 @@ void TionApiBase::add_preset(const char *name, const PresetData &data) {
 
 #ifdef TION_ENABLE_PI_CONTROLLER
 void TionApiBase::set_auto_pi_data(float kp, float ti, int db) {
+  if (db < 0) {
+    TION_LOGW(TAG, "Invalid db=%d, clamping to 0", db);
+    db = 0;
+  }
   if (kp > 0 && ti > 0) {
     this->auto_pi_.reset(kp, ti, db);
+    this->auto_pi_active_ = false;
   } else {
     TION_LOGW(TAG, "Invalid Kp=%.04f or Ti=%.04f", kp, ti);
   }
@@ -924,17 +936,24 @@ void TionApiBase::auto_reset() {
   } else {
 #ifdef TION_ENABLE_PI_CONTROLLER
     this->auto_pi_.reset();
+    this->auto_pi_active_ = false;
 #endif
   }
 }
 
 bool TionApiBase::auto_update(uint16_t current, TionStateCall *call) {
   if (!this->state_.auto_state) {
+#ifdef TION_ENABLE_PI_CONTROLLER
+    this->auto_pause_check_();
+#endif
     return false;
   }
 
   // режим турбо имеет приоритет
   if (this->is_boost_running()) {
+#ifdef TION_ENABLE_PI_CONTROLLER
+    this->auto_pause_check_();
+#endif
     return false;
   }
 
@@ -980,7 +999,16 @@ bool TionApiBase::auto_update(uint16_t current, TionStateCall *call) {
 }
 
 #ifdef TION_ENABLE_PI_CONTROLLER
+void TionApiBase::auto_pause_check_() {
+  if ((!this->state_.auto_state || this->is_boost_running()) && this->auto_pi_active_) {
+    TION_LOGD(TAG, "Reset PI state on auto pause/boost");
+    this->auto_pi_.reset();
+    this->auto_pi_active_ = false;
+  }
+}
+
 uint8_t TionApiBase::auto_pi_update_(uint16_t current) {
+  this->auto_pi_active_ = true;
   const float rate = this->auto_pi_.update(this->auto_setpoint_, current);
   TION_LOGV(TAG, "Auto PI rate: %.2f", rate);
   if (rate > 0.0f) {

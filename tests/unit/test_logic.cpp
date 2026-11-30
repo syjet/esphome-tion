@@ -747,3 +747,98 @@ TEST_CASE("auto: boost has priority") {
   // auto mode stays enabled during boost
   CHECK(b.api().get_state().auto_state);
 }
+
+TEST_CASE("auto: deadband linear bleed drops speed 1 to 0 when min_fan_speed is 0") {
+  Breezer4s b;
+  b.api().set_auto_pi_data(0.22f, 7.0f, 20);
+  b.api().set_auto_setpoint(800);
+  b.api().set_auto_min_fan_speed(0);
+  b.api().set_auto_max_fan_speed(5);
+  b.call([](auto &c) { c.set_auto_state(true); });
+  b.process();
+
+  for (int i = 0; i < 20; i++) {
+    test::FakeClock::advance(15000);
+    b.call([&](auto &c) { b.api().auto_update(950, &c); });
+    b.process();
+  }
+  REQUIRE(b.api().get_state().get_fan_speed() >= 2);
+
+  // Inside deadband (810 ppm), linear bleed must finish return to 0 within 25 min
+  for (int i = 0; i < 100; i++) {
+    test::FakeClock::advance(15000);
+    b.call([&](auto &c) { b.api().auto_update(810, &c); });
+    b.process();
+  }
+  CHECK(b.api().get_state().get_fan_speed() == 0);
+}
+
+TEST_CASE("auto: PI state resets after auto off/on, boost, and CO2 sensor gap > 600s") {
+  Breezer4s b;
+  b.api().set_auto_pi_data(0.22f, 7.0f, 20);
+  b.api().set_auto_setpoint(800);
+  b.api().set_auto_min_fan_speed(0);
+  b.api().set_auto_max_fan_speed(5);
+  b.api().set_boost_time(60);
+  b.call([](auto &c) { c.set_auto_state(true); });
+  b.process();
+
+  auto accumulate_high = [&]() {
+    for (int i = 0; i < 20; i++) {
+      test::FakeClock::advance(15000);
+      b.call([&](auto &c) { b.api().auto_update(950, &c); });
+      b.process();
+    }
+    REQUIRE(b.api().get_state().get_fan_speed() >= 2);
+  };
+
+  // 1) Pause via auto off -> on
+  accumulate_high();
+  b.call([](auto &c) { c.set_auto_state(false); });
+  b.process();
+  test::FakeClock::advance(3600000);
+  b.call([](auto &c) { c.set_auto_state(true); });
+  b.process();
+  test::FakeClock::advance(15000);
+  b.call([&](auto &c) { b.api().auto_update(810, &c); });
+  b.process();
+  CHECK(b.api().get_state().get_fan_speed() == 0);
+
+  // 2) Pause via boost
+  accumulate_high();
+  b.call([&](auto &c) { b.base().enable_boost(true, &c); });
+  b.process();
+  REQUIRE(b.api().is_boost_running());
+  b.work(61);
+  b.respond(1);
+  b.process();
+  REQUIRE_FALSE(b.api().is_boost_running());
+  test::FakeClock::advance(15000);
+  b.call([&](auto &c) { b.api().auto_update(810, &c); });
+  b.process();
+  CHECK(b.api().get_state().get_fan_speed() == 0);
+
+  // 3) Sensor gap > 600s resets stale integral while preserving subsequent dt
+  accumulate_high();
+  test::FakeClock::advance(601000);
+  b.call([&](auto &c) { b.api().auto_update(810, &c); });
+  b.process();
+  CHECK(b.api().get_state().get_fan_speed() == 0);
+
+  // Ensure next steps after gap reset still integrate normally (150s at 950 -> >33.75 m3/h on 4S)
+  for (int i = 0; i < 10; i++) {
+    test::FakeClock::advance(15000);
+    b.call([&](auto &c) { b.api().auto_update(950, &c); });
+    b.process();
+  }
+  CHECK(b.api().get_state().get_fan_speed() >= 2);
+}
+
+TEST_CASE("auto: negative db is clamped to 0") {
+  dentra::tion::auto_co2::PIController pi(0.22f, 7.0f, -20, 0.0f, 90.0f);
+  CHECK(pi.update(800, 800) == doctest::Approx(0.0f));
+  CHECK(pi.update(800, 815) > 0.0f);
+  pi.reset(0.22f, 7.0f, -15);
+  CHECK(pi.update(800, 800) == doctest::Approx(0.0f));
+  CHECK(pi.update(800, 810) > 0.0f);
+}

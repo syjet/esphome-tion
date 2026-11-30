@@ -375,6 +375,7 @@ class TionApiBase {
 
 #ifdef TION_ENABLE_PI_CONTROLLER
   auto_co2::PIController auto_pi_;
+  bool auto_pi_active_{};
 #endif
   int16_t auto_setpoint_{};
   uint8_t auto_min_fan_speed_{};
@@ -397,6 +398,7 @@ class TionApiBase {
 
   void auto_update_fan_speed_();
 #ifdef TION_ENABLE_PI_CONTROLLER
+  void auto_pause_check_();
   uint8_t auto_pi_update_(uint16_t current);
 #endif
 

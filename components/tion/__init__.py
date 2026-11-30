@@ -156,7 +156,7 @@ AUTO_SCHEMA = cv.Schema(
             {
                 cv.Optional(CONF_AUTO_KP, default=0.2736): cv.float_range(min=0.001),
                 cv.Optional(CONF_AUTO_TI, default=8): cv.float_range(min=0.001),
-                cv.Optional(CONF_AUTO_DB, default=20): cv.int_range(-100, 100),
+                cv.Optional(CONF_AUTO_DB, default=20): cv.int_range(0, 100),
             },
             None,
         ),

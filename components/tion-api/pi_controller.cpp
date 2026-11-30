@@ -8,19 +8,19 @@ namespace tion {
 namespace auto_co2 {
 
 static const char *const TAG = "pi_controller";
-static const char *const PI_CONTROLLER_VERSION = "v1.4.6";
+static const char *const PI_CONTROLLER_VERSION = "v1.4.7";
 
 void PIController::reset(float kp, float ti, int db) {
   this->kp_ = kp;
   this->ti_ = ti;
-  this->db_ = db;
+  this->db_ = std::max(0, db);
   this->reset();
 }
 
 void PIController::reset(float kp, float ti, int db, float min, float max) {
   this->kp_ = kp;
   this->ti_ = ti;
-  this->db_ = db;
+  this->db_ = std::max(0, db);
   this->v_oa_min_ = min;
   this->v_oa_max_ = max;
   this->reset();
@@ -36,10 +36,11 @@ float PIController::update(int setpoint, int current) {
   const auto e = setpoint - current;
 
   // 8: error from setpoint, including dead band [ppm]
+  const int db = std::max(0, this->db_);
   const auto e_db =  //
-      /**/ current < setpoint - this->db_ ? e - this->db_ :
-      /**/ current > setpoint + this->db_ ? e + this->db_
-                                          : 0;
+      /**/ current < setpoint - db ? e - db :
+      /**/ current > setpoint + db ? e + db
+                                   : 0;
 
   // Базовый интеграл, соответствующий минимальному притоку v_oa_min_ при e_db > 0
   const float base_min_ib = -this->ti_ * (this->v_oa_min_ / this->kp_);
@@ -47,7 +48,16 @@ float PIController::update(int setpoint, int current) {
   const float e_db_floor = -this->v_oa_min_ / this->kp_;
 
   // 9: integral error [min.ppm-CO2]
-  const float dt_s = std::clamp(this->dt_s_(), 0.0f, 120.0f);
+  const float raw_dt_s = this->dt_s_();
+  float dt_s = 0.0f;
+  if (raw_dt_s > 600.0f) {
+    TION_LOGD(TAG, "CO2 gap %.1fs > 600s, resetting PI state", raw_dt_s);
+    const uint32_t now = this->last_time_;
+    this->reset();
+    this->last_time_ = now;
+  } else {
+    dt_s = std::clamp(raw_dt_s, 0.0f, 120.0f);
+  }
   float i = this->ib_;
   if (e_db != 0) {
     i += (dt_s / 60.0f) * e_db;
@@ -57,6 +67,10 @@ float PIController::update(int setpoint, int current) {
       const float decay_tau = std::max(this->ti_ * 2.0f, 1.0f);
       const float alpha = std::min((dt_s / 60.0f) / decay_tau, 1.0f);
       i += alpha * (deadband_target_ib - i);
+      // Линейный «доводчик» (0.6 м³/ч в мин) убирает бесконечный асимптотический хвост
+      // при малых расходах (особенно для перехода 1 -> 0 при min_fan_speed = 0)
+      const float min_step_ib = (dt_s / 60.0f) * (0.6f * this->ti_ / this->kp_);
+      i = std::min(deadband_target_ib, i + min_step_ib);
     }
   }
 

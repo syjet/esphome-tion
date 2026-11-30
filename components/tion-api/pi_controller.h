@@ -19,7 +19,7 @@ class PIController {
   /// @param v_oa_min minimum outdoor airflow rate [L/s]
   /// @param v_oa_max maximum outdoor airflow rate [L/s]
   PIController(float kp, float ti, int db = 0, float min = NAN, float max = NAN)
-      : kp_(kp), ti_(ti), db_(db), v_oa_min_(min), v_oa_max_(max) {}
+      : kp_(kp), ti_(ti), db_(db < 0 ? 0 : db), v_oa_min_(min), v_oa_max_(max) {}
 
   /// @param setpoint CO2 setpoint [ppm]
   /// @param current CO2 concentration [ppm]
