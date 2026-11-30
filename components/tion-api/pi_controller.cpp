@@ -8,7 +8,7 @@ namespace tion {
 namespace auto_co2 {
 
 static const char *const TAG = "pi_controller";
-static const char *const PI_CONTROLLER_VERSION = "v1.4.7";
+static const char *const PI_CONTROLLER_VERSION = "v1.4.8";
 
 void PIController::reset(float kp, float ti, int db) {
   this->kp_ = kp;
@@ -98,8 +98,17 @@ float PIController::update(int setpoint, int current) {
   }
 
   // 12: outdoor airflow rate [m3/h]
-  const float v_oa = -this->kp_ * (e_db + (this->ib_ / this->ti_));
-  const float v_oa_out = std::clamp(v_oa, this->v_oa_min_, this->v_oa_max_);
+  if (this->ib_ == 0.0f) {
+    this->ib_ = 0.0f;
+  }
+  float v_oa = -this->kp_ * (e_db + (this->ib_ / this->ti_));
+  if (v_oa == 0.0f) {
+    v_oa = 0.0f;
+  }
+  float v_oa_out = std::clamp(v_oa, this->v_oa_min_, this->v_oa_max_);
+  if (v_oa_out == 0.0f) {
+    v_oa_out = 0.0f;
+  }
 
   TION_LOGV(TAG,
            "[%s] sp=%dppm, cur=%dppm, e_db=%dppm, dt=%.1fs, ib=%.2fmin*ppm, raw=%.2fm3/h, out=%.2fm3/h [%.0f..%.0fm3/h] (kp=%.4f, ti=%.1f, db=%d)",

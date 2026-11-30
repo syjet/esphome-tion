@@ -748,7 +748,7 @@ TEST_CASE("auto: boost has priority") {
   CHECK(b.api().get_state().auto_state);
 }
 
-TEST_CASE("auto: deadband linear bleed drops speed 1 to 0 when min_fan_speed is 0") {
+TEST_CASE("auto: deadband linear bleed keeps speed 1 above setpoint and drops to 0 at setpoint") {
   Breezer4s b;
   b.api().set_auto_pi_data(0.22f, 7.0f, 20);
   b.api().set_auto_setpoint(800);
@@ -757,6 +757,19 @@ TEST_CASE("auto: deadband linear bleed drops speed 1 to 0 when min_fan_speed is 
   b.call([](auto &c) { c.set_auto_state(true); });
   b.process();
 
+  // Staying off at 0: 810 ppm does not turn on prematurely below 7.0 m3/h threshold
+  b.call([](auto &c) {
+    c.set_fan_speed(0);
+    c.set_auto_state(true);
+  });
+  b.process();
+  REQUIRE(b.api().get_state().auto_state);
+  REQUIRE(b.api().get_state().get_fan_speed() == 0);
+  test::FakeClock::advance(15000);
+  b.call([&](auto &c) { b.api().auto_update(810, &c); });
+  b.process();
+  CHECK(b.api().get_state().get_fan_speed() == 0);
+
   for (int i = 0; i < 20; i++) {
     test::FakeClock::advance(15000);
     b.call([&](auto &c) { b.api().auto_update(950, &c); });
@@ -764,12 +777,18 @@ TEST_CASE("auto: deadband linear bleed drops speed 1 to 0 when min_fan_speed is 
   }
   REQUIRE(b.api().get_state().get_fan_speed() >= 2);
 
-  // Inside deadband (810 ppm), linear bleed must finish return to 0 within 25 min
+  // Inside deadband above setpoint (810 > 800): drops to speed 1, must not shut off to 0
   for (int i = 0; i < 100; i++) {
     test::FakeClock::advance(15000);
     b.call([&](auto &c) { b.api().auto_update(810, &c); });
     b.process();
   }
+  CHECK(b.api().get_state().get_fan_speed() == 1);
+
+  // Reaching setpoint (800 <= 800): shuts off cleanly to 0
+  test::FakeClock::advance(15000);
+  b.call([&](auto &c) { b.api().auto_update(800, &c); });
+  b.process();
   CHECK(b.api().get_state().get_fan_speed() == 0);
 }
 
@@ -802,6 +821,10 @@ TEST_CASE("auto: PI state resets after auto off/on, boost, and CO2 sensor gap > 
   test::FakeClock::advance(15000);
   b.call([&](auto &c) { b.api().auto_update(810, &c); });
   b.process();
+  CHECK(b.api().get_state().get_fan_speed() == 1);
+  test::FakeClock::advance(15000);
+  b.call([&](auto &c) { b.api().auto_update(800, &c); });
+  b.process();
   CHECK(b.api().get_state().get_fan_speed() == 0);
 
   // 2) Pause via boost
@@ -816,12 +839,20 @@ TEST_CASE("auto: PI state resets after auto off/on, boost, and CO2 sensor gap > 
   test::FakeClock::advance(15000);
   b.call([&](auto &c) { b.api().auto_update(810, &c); });
   b.process();
+  CHECK(b.api().get_state().get_fan_speed() == 1);
+  test::FakeClock::advance(15000);
+  b.call([&](auto &c) { b.api().auto_update(800, &c); });
+  b.process();
   CHECK(b.api().get_state().get_fan_speed() == 0);
 
   // 3) Sensor gap > 600s resets stale integral while preserving subsequent dt
   accumulate_high();
   test::FakeClock::advance(601000);
   b.call([&](auto &c) { b.api().auto_update(810, &c); });
+  b.process();
+  CHECK(b.api().get_state().get_fan_speed() == 1);
+  test::FakeClock::advance(15000);
+  b.call([&](auto &c) { b.api().auto_update(800, &c); });
   b.process();
   CHECK(b.api().get_state().get_fan_speed() == 0);
 

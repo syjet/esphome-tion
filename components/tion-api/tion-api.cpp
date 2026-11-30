@@ -1049,6 +1049,11 @@ uint8_t TionApiBase::auto_pi_update_(uint16_t current) {
       }
     }
   }
+  // При min_fan_speed = 0 не выключаем работающий вентилятор, пока CO2 выше уставки
+  if (this->auto_min_fan_speed_ == 0 && this->state_.get_fan_speed() > 0 && this->auto_setpoint_ > 0 &&
+      current > static_cast<uint16_t>(this->auto_setpoint_)) {
+    return 1;
+  }
   // не нашли подходящего значения, работаем по-минимуму
   return this->auto_min_fan_speed_;
 }
