@@ -1000,6 +1000,11 @@ uint8_t TionApiBase::auto_pi_update_(uint16_t current) {
       } else {
         // удержание текущей (или более низкой) скорости: сбрасываем только при падении ниже -10% шага
         test -= step * HYSTERESIS_DOWN_RATIO;
+        // не позволяем порогу удержания ступени min_speed+1 упасть ниже минимального расхода min_speed,
+        // иначе rate, зажатый снизу v_oa_min, никогда не вернёт вентилятор на min_speed
+        if (i == this->auto_min_fan_speed_ + 1) {
+          test = std::max(test, static_cast<float>(this->traits_.auto_prod[this->auto_min_fan_speed_]) + 0.5f);
+        }
       }
 
       if (rate > test) {
