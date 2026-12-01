@@ -1,23 +1,23 @@
 substitutions:
   pi_custom_kp: "0.22"
-  pi_custom_ti: "8.0"
+  pi_custom_ti: "12.0"
   pi_custom_db: "15"
 
 select:
   # Выбор профиля настроек PI-регулятора:
-  #   Тихий (kp=0.22, ti=8.0, db=15): максимальный акустический комфорт, минимум переключений (для 3S, 4S, Lite)
-  #   Динамичный (O2) (kp=0.32, ti=8.0, db=15): быстрый отклик для 4-скоростного O2 и больших помещений
-  #   Пользовательский: параметры pi_custom_kp / pi_custom_ti / pi_custom_db из основного YAML-файла
+  #   6-speed (kp=0.22, ti=12.0, db=15): для 6-скоростных моделей (3S, 4S, Lite), минимум переключений и дребезга
+  #   4-speed (kp=0.32, ti=10.0, db=15): для 4-скоростного O2 (широкий шаг скоростей), быстрый и стабильный отклик
+  #   Custom: параметры pi_custom_kp / pi_custom_ti / pi_custom_db из основного YAML-файла
   - platform: template
     id: tion_auto_pi_profile
     name: Auto PI Profile
     icon: mdi:tune-variant
     optimistic: true
     options:
-      - Тихий
-      - Динамичный (O2)
-      - Пользовательский
-    initial_option: Пользовательский
+      - 6-speed
+      - 4-speed
+      - Custom
+    initial_option: Custom
     entity_category: config
     restore_value: true
     on_value:
@@ -33,13 +33,13 @@ script:
           auto *api = id(tion_api).api();
           const auto idx = id(tion_auto_pi_profile).active_index().value_or(2);
           if (idx == 0) {
-            // Тихий
-            api->set_auto_pi_data(0.22f, 8.0f, 15);
+            // 6-speed (3S, 4S, Lite)
+            api->set_auto_pi_data(0.22f, 12.0f, 15);
           } else if (idx == 1) {
-            // Динамичный (O2)
-            api->set_auto_pi_data(0.32f, 8.0f, 15);
+            // 4-speed (O2)
+            api->set_auto_pi_data(0.32f, 10.0f, 15);
           } else {
-            // Пользовательский (из substitutions основного YAML)
+            // Custom (из substitutions основного YAML)
             api->set_auto_pi_data(static_cast<float>(${pi_custom_kp}), static_cast<float>(${pi_custom_ti}), ${pi_custom_db});
           }
           #endif

@@ -42,11 +42,6 @@ float PIController::update(int setpoint, int current) {
       /**/ current > setpoint + db ? e + db
                                    : 0;
 
-  // Базовый интеграл, соответствующий минимальному притоку v_oa_min_ при e_db > 0
-  const float base_min_ib = -this->ti_ * (this->v_oa_min_ / this->kp_);
-  // Ниже этого e_db ветка v_oa_c < v_oa_min_ недостижима при ib <= 0
-  const float e_db_floor = -this->v_oa_min_ / this->kp_;
-
   // 9: integral error [min.ppm-CO2]
   const float raw_dt_s = this->dt_s_();
   float dt_s = 0.0f;
@@ -88,8 +83,8 @@ float PIController::update(int setpoint, int current) {
 
   // 11: integral error with anti-integral windup [min.ppm-CO2]
   if (e_db > 0 && v_oa_c < this->v_oa_min_) {
-    const float windup_min_ib = -this->ti_ * (std::max(static_cast<float>(e_db), e_db_floor) + (this->v_oa_min_ / this->kp_));
-    this->ib_ = std::max(windup_min_ib, base_min_ib);
+    // Базовый интеграл, соответствующий минимальному притоку v_oa_min_
+    this->ib_ = -this->ti_ * (this->v_oa_min_ / this->kp_);
   } else if (v_oa_c > this->v_oa_max_) {
     const float windup_max_ib = -this->ti_ * (e_db + (this->v_oa_max_ / this->kp_));
     this->ib_ = std::min(windup_max_ib, 0.0f);
