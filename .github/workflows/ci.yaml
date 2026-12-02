@@ -17,6 +17,7 @@ on:
       - README.*
       - sdkconfig.defaults
   pull_request:
+  workflow_dispatch:
   schedule:
     # Once per week on wednesday
     - cron: 0 12 * * 3
