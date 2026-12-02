@@ -1,10 +1,10 @@
 substitutions:
   # project version
-  project_version: "{{ version_tion }}"
+  project_version: "{{ '2026.11.1' if version_tion == 'master' else version_tion }}"
   # project branch
   project_branch: "{{ version_tion_ref }}"
   # project git source
-  project_source: github://dentra/esphome-tion@$project_branch
+  project_source: github://syjet/esphome-tion@$project_branch
   # project source refresh interval
   project_source_refresh: 12h
   # project identifier

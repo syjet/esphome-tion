@@ -31,6 +31,7 @@ packages:
   esp32_s3_uart: !include ../../packages/esp32_s3_uart.yaml
   tion/auto_co2: !include ../../packages/tion/auto_co2.yaml
   tion/auto_co2_config: !include ../../packages/tion/auto_co2_config.yaml
+  # tion/auto_pi_presets: !include ../../packages/tion/auto_pi_presets.yaml
   # mqtt: !include ../../packages/mqtt.yaml
   # spruthub: !include ../../packages/spruthub.yaml
   # board/lilygo: !include ../../packages/board/lilygo.yaml
@@ -91,8 +92,10 @@ tion:
   ## Optional, Periodically saves current state and restores it of power loss. Default: false.
   restore_state: True
   ##
-  ## Uncomment to enable automatic co2 fan speed management.
-  ## Also required uncommented tion/auto_co2.yaml and tion/auto_co2_config.yaml.
+  ## Uncomment to enable automatic CO2 fan speed management:
+  ##   - Recommended (PI controller): uncomment tion/auto_co2_config.yaml, tion/auto_pi_presets.yaml,
+  ##     and `auto:` with `pi_controller:` below (keep tion/auto_co2.yaml commented out!).
+  ##   - Legacy (YAML lambda): uncomment tion/auto_co2.yaml, tion/auto_co2_config.yaml, and `auto:` without `pi_controller:`.
   ## Please find example of co2 sensor by searching co2_value in this file.
   auto:
     co2: co2_value # this is not an id from HA but id from your sensor in this config

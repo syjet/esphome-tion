@@ -11,10 +11,15 @@ substitutions:
   ## WiFi Access Point password.
   wifi_ap_password: tion-0123-4s
 
+  ## Optional custom parameters for Auto PI controller ("Custom" profile in auto_pi_presets.yaml).
+  # pi_custom_kp: "0.22"
+  # pi_custom_ti: "12.0"
+  # pi_custom_db: "15"
+
 packages:
   tion:
-    url: https://github.com/dentra/esphome-tion
-    ref: v2026.11.1 # cant use substitutions here
+    url: https://github.com/syjet/esphome-tion
+    ref: master # cant use substitutions here
     files:
       ## You can enable or disable some of the features listed below.
       ## The disabled feature starts with # symbol.
@@ -43,10 +48,12 @@ packages:
       ##   esp32_c3_uart.yaml - ESP32-C3
       ##   esp32_c6_uart.yaml - ESP32-C6
       - packages/esp32_s3_uart.yaml
-      ## Enable automatic fan speed management with CO2 sensor.
+      ## Enable legacy YAML automatic fan speed management with CO2 sensor (incompatible with pi_controller).
       # - packages/tion/auto_co2.yaml
-      ## Enable additional entities to auto_co2 configuration.
+      ## Enable additional entities for automatic CO2 control (setpoint, min/max fan speed).
       # - packages/tion/auto_co2_config.yaml
+      ## Enable Auto PI controller profile selector (6-speed / 4-speed / Custom).
+      # - packages/tion/auto_pi_presets.yaml
       ## Tion internal timers support.
       # - packages/tion/4s_timers.yaml
       ## Uncomment to use MQTT.
@@ -117,11 +124,14 @@ tion:
   ## Optional, Periodically saves current state and restores it of power loss. Default: false.
   restore_state: False
   ##
-  ## Uncomment to enable automatic co2 fan speed management.
-  ## Also required uncommented tion/auto_co2.yaml and tion/auto_co2_config.yaml.
+  ## Uncomment to enable automatic CO2 fan speed management:
+  ##   - Recommended (PI controller): uncomment tion/auto_co2_config.yaml, tion/auto_pi_presets.yaml,
+  ##     and `auto:` with `pi_controller:` below (keep tion/auto_co2.yaml commented out!).
+  ##   - Legacy (YAML lambda): uncomment tion/auto_co2.yaml, tion/auto_co2_config.yaml, and `auto:` without `pi_controller:`.
   ## Please find example of co2 sensor by searching co2_value in this file.
   # auto:
   #   co2: co2_value # this is not an id from HA but id from your sensor in this config
+  #   pi_controller:
   ##
   ## Optional, Enable presets. Default: <empty> (no presets)
   ## You can define any number of presets with any name.

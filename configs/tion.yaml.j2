@@ -37,6 +37,13 @@ substitutions:
   wifi_password: !secret wifi_password
   ## WiFi Access Point password.
   wifi_ap_password: tion-0123-{{ type }}
+  {%- if is_prod %}
+
+  ## Optional custom parameters for Auto PI controller ("Custom" profile in auto_pi_presets.yaml).
+  # pi_custom_kp: "0.22"
+  # pi_custom_ti: "12.0"
+  # pi_custom_db: "15"
+  {%- endif %}
 
   {%- if (project_source|length) > 0  %}
   project_source: {{ project_source }}
@@ -59,7 +66,7 @@ packages:
     {%- if (packages_refresh|length) > 0 or version_tion == "next" %}
     refresh: 0s
     {%- endif %}
-    url: https://github.com/dentra/esphome-tion
+    url: https://github.com/syjet/esphome-tion
     ref: {{ version_tion_ref }} # cant use substitutions here
     files:
       ## You can enable or disable some of the features listed below.
@@ -164,11 +171,16 @@ tion:
   enable_kiv: {{ not prod }}
   {%- endif %}
   ##
-  ## Uncomment to enable automatic co2 fan speed management.
-  ## Also required uncommented tion/auto_co2.yaml and tion/auto_co2_config.yaml.
+  ## Uncomment to enable automatic CO2 fan speed management:
+  ##   - Recommended (PI controller): uncomment tion/auto_co2_config.yaml, tion/auto_pi_presets.yaml,
+  ##     and `auto:` with `pi_controller:` below (keep tion/auto_co2.yaml commented out!).
+  ##   - Legacy (YAML lambda): uncomment tion/auto_co2.yaml, tion/auto_co2_config.yaml, and `auto:` without `pi_controller:`.
   ## Please find example of co2 sensor by searching co2_value in this file.
   {{ "" if supports_auto else "# " }}auto:
   {{ "" if supports_auto else "# " }}  co2: co2_value # this is not an id from HA but id from your sensor in this config
+  {%- if is_prod %}
+  #   pi_controller:
+  {%- endif %}
   ##
   ## Optional, Enable presets. Default: <empty> (no presets)
   ## You can define any number of presets with any name.

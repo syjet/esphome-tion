@@ -12,6 +12,7 @@ permissions:
 jobs:
   retarget:
     if: >-
+      github.repository == 'dentra/esphome-tion' &&
       github.event.pull_request.user.login != 'dependabot[bot]' &&
       !contains(fromJSON('["OWNER", "MEMBER", "COLLABORATOR"]'), github.event.pull_request.author_association)
     runs-on: ubuntu-latest

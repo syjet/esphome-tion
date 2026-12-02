@@ -1,32 +1,32 @@
+[ci-shield]: https://github.com/syjet/esphome-tion/actions/workflows/ci.yaml/badge.svg?branch=master
+[ci]: https://github.com/syjet/esphome-tion/actions/workflows/ci.yaml
 [version-shield]: https://img.shields.io/static/v1?label=Версия&message={{version_tion}}&color=green
-[version]: https://github.com/dentra/esphome-tion/releases/
+[version]: https://github.com/syjet/esphome-tion/commits/master/
+[pi-shield]: https://img.shields.io/static/v1?label=PI+Controller&message=v1.4.8&color=brightgreen
+[pi-section]: #автоматическое-управление-по-co2-pi-контроллер
 [license-shield]: https://img.shields.io/static/v1?label=Лицензия&message=MIT&color=orange&logo=license
 [license]: https://opensource.org/licenses/MIT
 [esphome-release-shield]: https://img.shields.io/static/v1?label=ESPHome&message={{version_esphome}}&color=green&logo=esphome
 [esphome-release]: https://github.com/esphome/esphome/releases/
 [open-in-vscode-shield]: https://img.shields.io/static/v1?label=+&message=Открыть+в+VSCode&color=blue&logo=visualstudiocode
-[open-in-vscode]: https://open.vscode.dev/dentra/esphome-tion
-[telegram-shield]: https://img.shields.io/static/v1?label=Поддержка&message=Телеграм&logo=telegram&color=blue
+[open-in-vscode]: https://open.vscode.dev/syjet/esphome-tion
+[telegram-shield]: https://img.shields.io/static/v1?label=Сообщество&message=Телеграм&logo=telegram&color=blue
 [telegram]: https://t.me/esphome_tion
-[donate-tinkoff-shield]: https://img.shields.io/static/v1?label=Пожертвования&message=Т-Банк&color=yellow
-[donate-tinkoff]: https://t.tb.ru/pm_short/3dZPaLYDBAI
-[donate-boosty-shield]: https://img.shields.io/static/v1?label=Пожертвования&message=Boosty&color=red
-[donate-boosty]: https://boosty.to/dentra
-[blog-shield]: https://img.shields.io/static/v1?label=Новости&message=Телеграм&logo=telegram&color=blue
-[blog]: https://t.me/dentra_blog
 
+[![CI][ci-shield]][ci]
 [![Version][version-shield]][version]
+[![PI Controller][pi-shield]][pi-section]
 [![ESPHome release][esphome-release-shield]][esphome-release]
 [![License][license-shield]][license]
 [![Telegram][telegram-shield]][telegram]
-[![Blog][blog-shield]][blog]
-[![Support author][donate-tinkoff-shield]][donate-tinkoff]
-[![Support author][donate-boosty-shield]][donate-boosty]
 [![Open in Visual Studio Code][open-in-vscode-shield]][open-in-vscode]
 
-# Tion
+# ESPHome Tion (Fork with PI CO2 Controller)
 
-English version of this page is available via [google translate](https://github-com.translate.goog/dentra/esphome-tion?_x_tr_sl=ru&_x_tr_tl=en&_x_tr_hl=en&_x_tr_pto=wapp).
+English version of this page is available via [google translate](https://github-com.translate.goog/syjet/esphome-tion?_x_tr_sl=ru&_x_tr_tl=en&_x_tr_hl=en&_x_tr_pto=wapp).
+
+> [!NOTE]
+> Самостоятельно поддерживаемый форк проекта [`dentra/esphome-tion`](https://github.com/dentra/esphome-tion) с переработанным **C++ PI-контроллером CO2 (`v1.4.8`)**, реальными таблицами производительности по замерам `Testo 425` и готовыми профилями настройки (`6-speed` / `4-speed` / `Custom`).
 
 Управление бризерами Tion с помощью ESP в вашей системе управления умным домом.
 
@@ -59,6 +59,7 @@ English version of this page is available via [google translate](https://github-
 - Сброс ресурса фильтров (кроме O2)
 - Подтверждение сброса ресурса фильтра (кроме O2)
 - Работа в режиме KIV (только Lite, при температуре выше 5°C и выключенном обогревателе)
+- Автоматическое поддержание уровня CO2 встроенным C++ PI-контроллером (`v1.4.8`) с профилями для 6- и 4-скоростных моделей
 
 Дополнительно осуществляется мониторинг следующих показателей:
 
@@ -312,19 +313,81 @@ UART подключение различно для разных моделей 
 
 В режиме UART только для Tion 4S - пожалуйста обратитесь к секции Important в разделе [UART-подключение Tion 4S](#uart-подключение-tion-4s).
 
+## Автоматическое управление по CO2 (PI-контроллер)
+
+В этом форке полностью переработан встроенный C++ PI-контроллер (`v1.4.8`) для плавного и тихого поддержания целевого уровня CO2 без лишних переключений и передува комнаты:
+
+- **Динамический гистерезис ступеней (`+25%` вверх / `-10%` вниз)** — рассчитывается автоматически из реального шага производительности конкретной модели бризера (`auto_prod`), без жестко зашитых порогов CO2.
+- **Реальные таблицы производительности (`Testo 425`, м³/ч):**
+  - `Tion 3S`: `28, 45, 62, 71, 89, 109`
+  - `Tion 4S`: `30, 45, 60, 75, 90, 120`
+  - `Tion Lite`: `20, 30, 45, 60, 75, 100`
+  - `Tion O2`: `39, 65, 81, 136`
+- **Защита от перекручивания интеграла (`dynamic_ib_floor`) и исправленный anti-windup** — исключает обратную зарядку интеграла при низком CO2 и долгую работу на высоких скоростях после спада пика.
+- **Корректная работа с `min_fan_speed: 0`** — бризер гарантированно держит 1-ю скорость пока `CO2 > setpoint`, а в мертвой зоне плавно разряжает интеграл и выключается в `0` без дребезга `0 ↔ 1`.
+- **Автосброс состояния PI** — при паузе режима `Auto`, включении `Boost` (Турбо) или временной потере связи с датчиком CO2 (> 10 минут).
+
+### Готовые профили (`packages/tion/auto_pi_presets.yaml`)
+
+Пакет добавляет в Home Assistant выпадающий список **`Auto PI Profile`** с двумя проверенными профилями (подходят для помещений любой площади от 15 до 50+ м²) и пользовательским режимом:
+
+| Профиль | Параметры (`kp / ti / db`) | Назначение |
+| --- | --- | --- |
+| **`6-speed`** | `0.22 / 12.0 / 15` | Для всех 6-скоростных моделей (`3S`, `4S`, `Lite`) — максимальный акустический комфорт и минимум переключений |
+| **`4-speed`** | `0.32 / 10.0 / 15` | Для 4-скоростного `Tion O2` с широким шагом ступеней (или более быстрой реакции на 6-скоростных) |
+| **`Custom`** | из `substitutions` | Пользовательские значения `pi_custom_kp` / `pi_custom_ti` / `pi_custom_db` из основного YAML |
+
+### Быстрое подключение (и переход с `dentra/esphome-tion`)
+
+1. В секции `packages:` укажите репозиторий `https://github.com/syjet/esphome-tion` и ветку `ref: master`.
+2. **Закомментируйте** старый пакет `packages/tion/auto_co2.yaml` (он конфликтует с `pi_controller`) и включите `auto_co2_config.yaml` + `auto_pi_presets.yaml`.
+3. В секции `tion:` → `auto:` добавьте `pi_controller:`:
+
+```yaml
+substitutions:
+  pi_custom_kp: "0.22"
+  pi_custom_ti: "12.0"
+  pi_custom_db: "15"
+
+packages:
+  tion:
+    url: https://github.com/syjet/esphome-tion
+    ref: master
+    files:
+      ...
+      - packages/base.yaml
+      ...
+      # ВАЖНО: старый YAML-алгоритм должен быть закомментирован!
+      # - packages/tion/auto_co2.yaml
+      - packages/tion/auto_co2_config.yaml
+      - packages/tion/auto_pi_presets.yaml
+      - packages/tion/3s.yaml # (или 4s.yaml / lt.yaml / o2.yaml)
+
+tion:
+  ...
+  auto:
+    co2: co2_value # ID сенсора CO2 в этом YAML-конфиге
+    pi_controller:
+      kp: ${pi_custom_kp}
+      ti: ${pi_custom_ti}
+      db: ${pi_custom_db}
+```
+
+Подробное описание всех параметров смотрите в разделе [Настройка auto](CONFIGURATION.md#настройка-auto).
+
 ## Полезности
 
 ### Просмотр и/или сброс внутренних таймеров Tion 4S
 
-Добавьте в свою конфигурацию пакет `tion_4s_timers.yaml`:
+Добавьте в свою конфигурацию пакет `packages/tion/4s_timers.yaml`:
 
 ```yaml
 packages:
   tion:
  ...
-  files:
+    files:
  ...
-    - packages/tion_4s_timers.yaml
+      - packages/tion/4s_timers.yaml
 ```
 
 ## Использование с системами УД отличными от Home Assistant
@@ -385,23 +448,12 @@ broker, port и т.д. установите согласно настройка�
 - Автоматическое обновление
 - Поддержка очистителей воздуха `Tion IQ 200` и `Tion IQ 400`
 
-## Решение проблем и поддержка новых функций
+## Решение проблем и обратная связь
 
-Не стесняйтесь открывать [задачи](https://github.com/dentra/esphome-tion/issues) для сообщений об ошибках и запросов новых функций.
+Не стесняйтесь открывать [Issues](https://github.com/syjet/esphome-tion/issues) в этом репозитории для сообщений об ошибках и предложений по улучшению PI-контроллера и прошивки.
 
-Так же вы можете воспользоваться [группой в Telegram][telegram].
+Обсуждение с сообществом пользователей доступно в [группе Telegram][telegram].
 
-## Ваша благодарность
+## Благодарности
 
-Если проект был вам полезен, вы можете поддержать его развитие:
-
-- 💳 [Поддержать рублём][donate-tinkoff] (Т-Банк)
-- 🎩 [Оформить подписку][donate-boosty] (Boosty)
-- 🌟 **Поставьте звезду** на GitHub — это тоже мотивирует!
-
-Любая поддержка важна для развития проекта. Спасибо!
-
-## Коммерческое использование
-
-По вопросам коммерческого использования или заказной разработки/доработки,
-обращайтесь в [личные сообщения телеграм](https://t.me/dtrachuk).
+Огромная благодарность Денису Трачуку ([@dentra](https://github.com/dentra)) за создание оригинального проекта [`dentra/esphome-tion`](https://github.com/dentra/esphome-tion) и базовых компонентов [`esphome-components`](https://github.com/dentra/esphome-components).

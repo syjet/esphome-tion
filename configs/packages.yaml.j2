@@ -59,11 +59,14 @@ tion/3s_proxy:
 {%- endif %}
 
 tion/auto_co2:
-  comment: Enable automatic fan speed management with CO2 sensor.
+  comment: Enable legacy YAML automatic fan speed management with CO2 sensor (incompatible with pi_controller).
   enabled: {{ not is_prod }}
 tion/auto_co2_config:
-  comment: Enable additional entities to auto_co2 configuration.
+  comment: Enable additional entities for automatic CO2 control (setpoint, min/max fan speed).
   enabled: {{ not is_prod }}
+tion/auto_pi_presets:
+  comment: Enable Auto PI controller profile selector (6-speed / 4-speed / Custom).
+  enabled: false
 
 {%- if port == "ble" %}
 {# esp-idf/4.4.7:

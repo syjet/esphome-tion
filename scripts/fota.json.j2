@@ -1,7 +1,6 @@
-{% set releases_path = "https://github.com/dentra/esphome-tion/releases" -%}
+{% set releases_path = "https://github.com/syjet/esphome-tion/releases" -%}
 {% set path_prefix = releases_path + "/download/" + version_tion -%}
-{% set donate_url = "https://t.tb.ru/pm_short/3dZPaLYDBAI" -%}
-{% set boosty_url = "https://boosty.to/dentra" -%}
+{% set repo_url = "https://github.com/syjet/esphome-tion" -%}
 {% set TION_FAMILY = {"4s": "4S", "3s": "3S", "lt": "Lite", "o2": "O2 Mac"} -%}
 {% set CHIP_FAMILY = {
     "ESP32"  : "ESP32",
@@ -16,7 +15,6 @@
   "version": "{{ version_tion }}",
   {% if has_factory -%}
   "home_assistant_domain": "esphome",
-  "funding_url": "{{ donate_url }}",
   "new_install_prompt_erase": true,
   {% endif -%}
   "builds": [
@@ -32,7 +30,7 @@
         "path": "{{ path_prefix }}/{{ build.fw_name }}.ota.bin",
         "md5": "{{ build.fota_ota_md5 }}",
         "release_url": "{{ releases_path }}/tag/{{ version_tion }}",
-        "summary": "Новая версия {{ version_tion }}\n\nПоддержка дальнейшего развития проекта:\n{{ donate_url }} или {{ boosty_url }}"
+        "summary": "Новая версия {{ version_tion }} ({{ repo_url }})"
       }
     }
   ]

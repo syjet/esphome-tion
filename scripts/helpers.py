@@ -2,7 +2,7 @@ import sys
 
 import click
 
-GITHUB_RELEASES_ULR = "https://api.github.com/repos/dentra/esphome-tion/releases"
+GITHUB_RELEASES_ULR = "https://api.github.com/repos/syjet/esphome-tion/releases"
 
 _g_verbose = 0
 
