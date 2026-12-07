@@ -154,9 +154,9 @@ AUTO_SCHEMA = cv.Schema(
         cv.Inclusive(CONF_AUTO_MAX_FAN_SPEED, "auto_fan_speed"): cv.int_range(1, 6),
         cv.Exclusive(CONF_AUTO_PI_CONTROLLER, "auto_mode"): cv.Any(
             {
-                cv.Optional(CONF_AUTO_KP, default=0.2736): cv.float_range(min=0.001),
-                cv.Optional(CONF_AUTO_TI, default=8): cv.float_range(min=0.001),
-                cv.Optional(CONF_AUTO_DB, default=20): cv.int_range(-100, 100),
+                cv.Optional(CONF_AUTO_KP, default=0.18): cv.float_range(min=0.001),
+                cv.Optional(CONF_AUTO_TI, default=16.0): cv.float_range(min=0.001),
+                cv.Optional(CONF_AUTO_DB, default=8): cv.int_range(-100, 100),
             },
             None,
         ),
