@@ -21,4 +21,6 @@ fi
 
 esphome $1 "${subs[@]}" compile $prj_path/tests/smoke/tion-smoke.yaml || exit $?
 # auto_co2 package needs tion as a mapping, see tion-auto-co2.yaml
-esphome $1 "${subs[@]}" compile $prj_path/tests/smoke/tion-auto-co2.yaml
+esphome $1 "${subs[@]}" compile $prj_path/tests/smoke/tion-auto-co2.yaml || exit $?
+# auto_pi_presets package + productivity override smoke test
+esphome $1 "${subs[@]}" compile $prj_path/tests/smoke/tion-auto-pi.yaml

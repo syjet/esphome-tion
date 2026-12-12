@@ -39,7 +39,9 @@ substitutions:
   wifi_ap_password: tion-0123-{{ type }}
   {%- if is_prod %}
 
-  ## Optional custom parameters for Auto PI controller ("Custom" profile in auto_pi_presets.yaml).
+  ## Optional parameters for Auto PI controller (auto_pi_presets.yaml):
+  ## room volume in m³ for "Auto" mode, and manual overrides for "Custom" mode.
+  # pi_room_volume: "43"
   # pi_custom_kp: "{{ "0.26" if type == "o2" else "0.18" }}"
   # pi_custom_ti: "{{ "12.0" if type == "o2" else "16.0" }}"
   # pi_custom_db: "8"
@@ -179,6 +181,8 @@ tion:
   {{ "" if supports_auto else "# " }}auto:
   {{ "" if supports_auto else "# " }}  co2: co2_value # this is not an id from HA but id from your sensor in this config
   {%- if is_prod %}
+  #   # Optional: measured airflow (m³/h) per speed 1..{{ "4" if type == "o2" else "6" }} (overrides built-in table)
+  #   # productivity: [{{ "39, 65, 81, 136" if type == "o2" else ("20, 30, 45, 60, 75, 100" if type == "lt" else ("30, 45, 60, 75, 90, 120" if type == "4s" else "28, 45, 62, 71, 89, 109")) }}]
   #   pi_controller:
   {%- endif %}
   ##

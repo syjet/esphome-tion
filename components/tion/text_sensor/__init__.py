@@ -20,6 +20,10 @@ PC = new_pc(
             CONF_ENTITY_CATEGORY: ENTITY_CATEGORY_DIAGNOSTIC,
             CONF_ICON: cgp.ICON_CHIP,
         },
+        "auto_pi_parameters": {
+            CONF_ENTITY_CATEGORY: ENTITY_CATEGORY_DIAGNOSTIC,
+            CONF_ICON: "mdi:sine-wave",
+        },
         # aliases
         "hardware": "hardware_version",
         "firmware": "firmware_version",

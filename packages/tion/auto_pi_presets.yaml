@@ -2,50 +2,43 @@ substitutions:
   pi_custom_kp: "0.18"
   pi_custom_ti: "16.0"
   pi_custom_db: "8"
+  pi_room_volume: "43"
 
 select:
-  # Выбор профиля настроек PI-регулятора:
-  #   6-speed (kp=0.18, ti=16.0, db=8): универсальный для 6-скоростных моделей (3S, 4S, Lite), минимум переключений и дребезга
-  #   4-speed (kp=0.26, ti=12.0, db=8): универсальный для 4-скоростного O2 (широкий шаг скоростей), быстрый и стабильный отклик
-  #   Custom: параметры pi_custom_kp / pi_custom_ti / pi_custom_db из основного YAML-файла
-  - platform: template
+  # Выбор режима PI-регулятора (v1.5.0):
+  #   Auto (по умолчанию): автоматический расчет (kp, ti, db) по Модели v2.2
+  #     из таблицы расходов бризера, объема помещения, уставки CO2 и min_fan_speed
+  #   Custom: ручные параметры pi_custom_kp / pi_custom_ti / pi_custom_db из основного YAML-файла
+  - platform: tion
     id: tion_auto_pi_profile
+    type: auto_pi_profile
     name: Auto PI Profile
-    icon: mdi:tune-variant
-    optimistic: true
-    options:
-      - 6-speed
-      - 4-speed
-      - Custom
-    initial_option: Custom
-    entity_category: config
+    initial_option: Auto
     restore_value: true
-    on_value:
-      then:
-        - script.execute: tion_apply_pi_profile
 
-script:
-  - id: tion_apply_pi_profile
-    mode: restart
-    then:
-      - lambda: |-
-          #ifdef TION_ENABLE_PI_CONTROLLER
-          auto *api = id(tion_api).api();
-          const auto idx = id(tion_auto_pi_profile).active_index().value_or(2);
-          if (idx == 0) {
-            // 6-speed (3S, 4S, Lite)
-            api->set_auto_pi_data(0.18f, 16.0f, 8);
-          } else if (idx == 1) {
-            // 4-speed (O2)
-            api->set_auto_pi_data(0.26f, 12.0f, 8);
-          } else {
-            // Custom (из substitutions основного YAML)
-            api->set_auto_pi_data(static_cast<float>(${pi_custom_kp}), static_cast<float>(${pi_custom_ti}), ${pi_custom_db});
-          }
-          #endif
+number:
+  # Объем помещения (м³) для авторасчета PI-регулятора в режиме Auto.
+  - platform: tion
+    id: tion_auto_room_volume
+    type: auto_room_volume
+    name: Auto Room Volume
+    mode: box
+    initial_value: ${pi_room_volume}
+    restore_value: true
+
+text_sensor:
+  # Диагностика активных коэффициентов PI-регулятора в формате "kp / ti / db".
+  - platform: tion
+    id: tion_auto_pi_parameters
+    type: auto_pi_parameters
+    name: Auto PI Parameters
 
 esphome:
   on_boot:
-    priority: -100
+    priority: 600
     then:
-      - script.execute: tion_apply_pi_profile
+      - lambda: |-
+          #ifdef TION_ENABLE_PI_CONTROLLER
+          id(tion_api).api()->set_auto_pi_custom_data(
+              static_cast<float>(${pi_custom_kp}), static_cast<float>(${pi_custom_ti}), ${pi_custom_db});
+          #endif

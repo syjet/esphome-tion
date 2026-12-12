@@ -8,7 +8,52 @@ namespace tion {
 namespace auto_co2 {
 
 static const char *const TAG = "pi_controller";
-static const char *const PI_CONTROLLER_VERSION = "v1.4.8";
+static const char *const PI_CONTROLLER_VERSION = "v1.5.0";
+
+// Normalize IEEE-754 negative zero (-0.0f) to +0.0f for clean logs and deterministic comparisons.
+static inline float normalize_zero(float v) { return v == 0.0f ? 0.0f : v; }
+
+void PIController::set_min(float min) {
+  const bool raised = std::isnan(this->v_oa_min_) || (!std::isnan(min) && min > this->v_oa_min_);
+  this->v_oa_min_ = min;
+  if (raised && this->kp_ > 0.0f && this->ti_ > 0.0f && !std::isnan(min)) {
+    const float min_ib = -this->ti_ * (min / this->kp_);
+    if (this->ib_ > min_ib) {
+      this->ib_ = normalize_zero(min_ib);
+    }
+  }
+}
+
+void PIController::set_max(float max) {
+  this->v_oa_max_ = max;
+  if (this->kp_ > 0.0f && this->ti_ > 0.0f && !std::isnan(max)) {
+    const float max_ib = -this->ti_ * (max / this->kp_);
+    if (this->ib_ < max_ib) {
+      this->ib_ = normalize_zero(max_ib);
+    }
+  }
+}
+
+void PIController::reconfigure(float kp, float ti, int db) {
+  if (kp <= 0.0f || ti <= 0.0f) {
+    TION_LOGW(TAG, "Incorrect parameters: kp=%f, ti=%f", kp, ti);
+    return;
+  }
+  db = std::max(0, db);
+  if (this->kp_ > 0.0f && this->ti_ > 0.0f) {
+    this->ib_ = this->ib_ * (ti / this->ti_) * (this->kp_ / kp);
+  }
+  this->kp_ = kp;
+  this->ti_ = ti;
+  this->db_ = db;
+  if (!std::isnan(this->v_oa_max_)) {
+    const float max_ib = -this->ti_ * (this->v_oa_max_ / this->kp_);
+    if (this->ib_ < max_ib) {
+      this->ib_ = max_ib;
+    }
+  }
+  this->ib_ = normalize_zero(this->ib_);
+}
 
 void PIController::reset(float kp, float ti, int db) {
   this->kp_ = kp;

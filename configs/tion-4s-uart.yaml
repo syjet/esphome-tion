@@ -11,7 +11,9 @@ substitutions:
   ## WiFi Access Point password.
   wifi_ap_password: tion-0123-4s
 
-  ## Optional custom parameters for Auto PI controller ("Custom" profile in auto_pi_presets.yaml).
+  ## Optional parameters for Auto PI controller (auto_pi_presets.yaml):
+  ## room volume in m³ for "Auto" mode, and manual overrides for "Custom" mode.
+  # pi_room_volume: "43"
   # pi_custom_kp: "0.18"
   # pi_custom_ti: "16.0"
   # pi_custom_db: "8"
@@ -52,7 +54,7 @@ packages:
       # - packages/tion/auto_co2.yaml
       ## Enable additional entities for automatic CO2 control (setpoint, min/max fan speed).
       # - packages/tion/auto_co2_config.yaml
-      ## Enable Auto PI controller profile selector (6-speed / 4-speed / Custom).
+      ## Enable Auto PI controller entities (Auto / Custom profile, Room Volume, diagnostic Parameters).
       # - packages/tion/auto_pi_presets.yaml
       ## Tion internal timers support.
       # - packages/tion/4s_timers.yaml
@@ -131,6 +133,8 @@ tion:
   ## Please find example of co2 sensor by searching co2_value in this file.
   # auto:
   #   co2: co2_value # this is not an id from HA but id from your sensor in this config
+  #   # Optional: measured airflow (m³/h) per speed 1..6 (overrides built-in table)
+  #   # productivity: [30, 45, 60, 75, 90, 120]
   #   pi_controller:
   ##
   ## Optional, Enable presets. Default: <empty> (no presets)

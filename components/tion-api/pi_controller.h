@@ -26,8 +26,16 @@ class PIController {
   /// @return outdoor airflow rate [L/s]
   float update(int setpoint, int current);
 
-  void set_min(float min) { this->v_oa_min_ = min; }
-  void set_max(float max) { this->v_oa_max_ = max; }
+  void set_min(float min);
+  void set_max(float max);
+
+  float get_kp() const { return this->kp_; }
+  float get_ti() const { return this->ti_; }
+  int get_db() const { return this->db_; }
+  float get_ib() const { return this->ib_; }
+
+  /// @brief Bumplessly updates Kp, Ti, db preserving current integral airflow contribution.
+  void reconfigure(float kp, float ti, int db);
 
   /// @brief Resets integral error.
   void reset() {

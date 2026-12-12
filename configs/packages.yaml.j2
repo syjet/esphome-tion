@@ -65,7 +65,7 @@ tion/auto_co2_config:
   comment: Enable additional entities for automatic CO2 control (setpoint, min/max fan speed).
   enabled: {{ not is_prod }}
 tion/auto_pi_presets:
-  comment: Enable Auto PI controller profile selector (6-speed / 4-speed / Custom).
+  comment: Enable Auto PI controller entities (Auto / Custom profile, Room Volume, diagnostic Parameters).
   enabled: false
 
 {%- if port == "ble" %}

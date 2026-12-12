@@ -51,6 +51,8 @@ CONF_AUTO_CO2 = CONF_CO2
 CONF_AUTO_SETPOINT = "setpoint"
 CONF_AUTO_MIN_FAN_SPEED = f"min_{CONF_FAN_SPEED}"
 CONF_AUTO_MAX_FAN_SPEED = f"max_{CONF_FAN_SPEED}"
+CONF_AUTO_ROOM_VOLUME = "room_volume"
+CONF_AUTO_PRODUCTIVITY = "productivity"
 CONF_AUTO_PI_CONTROLLER = "pi_controller"
 CONF_AUTO_KP = "kp"
 CONF_AUTO_TI = "ti"
@@ -152,6 +154,8 @@ AUTO_SCHEMA = cv.Schema(
         cv.Optional(CONF_AUTO_SETPOINT): cv.int_range(400, 1400),
         cv.Inclusive(CONF_AUTO_MIN_FAN_SPEED, "auto_fan_speed"): cv.int_range(0, 5),
         cv.Inclusive(CONF_AUTO_MAX_FAN_SPEED, "auto_fan_speed"): cv.int_range(1, 6),
+        cv.Optional(CONF_AUTO_ROOM_VOLUME): cv.int_range(10, 150),
+        cv.Optional(CONF_AUTO_PRODUCTIVITY): cv.ensure_list(cv.int_range(1, 255)),
         cv.Exclusive(CONF_AUTO_PI_CONTROLLER, "auto_mode"): cv.Any(
             {
                 cv.Optional(CONF_AUTO_KP, default=0.18): cv.float_range(min=0.001),
@@ -172,6 +176,37 @@ def check_type(key, typ, required: bool = False):
 def validate_enable_kiv(config):
     if config[CONF_ENABLE_KIV] and config[CONF_TYPE] != "lt":
         raise cv.Invalid(f"{CONF_ENABLE_KIV} is valid only for the type lt")
+    return config
+
+
+def validate_auto_pi(config):
+    if CONF_AUTO not in config:
+        return config
+    auto_cfg = config[CONF_AUTO]
+    if CONF_AUTO_ROOM_VOLUME in auto_cfg and CONF_AUTO_PI_CONTROLLER not in auto_cfg:
+        raise cv.Invalid(
+            f"{CONF_AUTO_ROOM_VOLUME} requires {CONF_AUTO_PI_CONTROLLER}",
+            path=[CONF_AUTO, CONF_AUTO_ROOM_VOLUME],
+        )
+    if CONF_AUTO_PRODUCTIVITY in auto_cfg:
+        if CONF_AUTO_PI_CONTROLLER not in auto_cfg:
+            raise cv.Invalid(
+                f"{CONF_AUTO_PRODUCTIVITY} requires {CONF_AUTO_PI_CONTROLLER}",
+                path=[CONF_AUTO, CONF_AUTO_PRODUCTIVITY],
+            )
+        prod = auto_cfg[CONF_AUTO_PRODUCTIVITY]
+        expected_len = 4 if config[CONF_TYPE] == "o2" else 6
+        if len(prod) != expected_len:
+            raise cv.Invalid(
+                f"{CONF_AUTO_PRODUCTIVITY} for type '{config[CONF_TYPE]}' must contain exactly {expected_len} values (for fan speeds 1..{expected_len}), got {len(prod)}",
+                path=[CONF_AUTO, CONF_AUTO_PRODUCTIVITY],
+            )
+        for i in range(1, len(prod)):
+            if prod[i] < prod[i - 1] + 2:
+                raise cv.Invalid(
+                    f"{CONF_AUTO_PRODUCTIVITY} values must increase by at least 2 m³/h per speed ({prod[i]} vs {prod[i - 1]} at speed {i + 1})",
+                    path=[CONF_AUTO, CONF_AUTO_PRODUCTIVITY],
+                )
     return config
 
 
@@ -199,6 +234,7 @@ CONFIG_SCHEMA = cv.All(
         .extend(cv.polling_component_schema("60s")),
         cgp.validate_type(CONF_BUTTON_PRESETS, "lt"),
         validate_enable_kiv,
+        validate_auto_pi,
     ),
 )
 
@@ -394,6 +430,9 @@ async def _setup_auto(config: dict, var):
     cgp.setup_value(config, CONF_AUTO_MAX_FAN_SPEED, api.set_auto_max_fan_speed)
 
     if CONF_AUTO_PI_CONTROLLER in config:
+        if CONF_AUTO_PRODUCTIVITY in config:
+            cg.add(api.set_auto_prod(config[CONF_AUTO_PRODUCTIVITY]))
+        cgp.setup_value(config, CONF_AUTO_ROOM_VOLUME, api.set_auto_room_volume)
         cgp.setup_values(
             config[CONF_AUTO_PI_CONTROLLER] or {},
             [CONF_AUTO_KP, CONF_AUTO_TI, CONF_AUTO_DB],
