@@ -2,7 +2,7 @@
 [ci]: https://github.com/syjet/esphome-tion/actions/workflows/ci.yaml
 [version-shield]: https://img.shields.io/static/v1?label=Версия&message=2026.11.1&color=green
 [version]: https://github.com/syjet/esphome-tion/commits/master/
-[pi-shield]: https://img.shields.io/static/v1?label=PI+Controller&message=v1.4.8&color=brightgreen
+[pi-shield]: https://img.shields.io/static/v1?label=PI+Controller&message=v1.5.0&color=brightgreen
 [pi-section]: #автоматическое-управление-по-co2-pi-контроллер
 [license-shield]: https://img.shields.io/static/v1?label=Лицензия&message=MIT&color=orange&logo=license
 [license]: https://opensource.org/licenses/MIT
@@ -26,7 +26,7 @@
 English version of this page is available via [google translate](https://github-com.translate.goog/syjet/esphome-tion?_x_tr_sl=ru&_x_tr_tl=en&_x_tr_hl=en&_x_tr_pto=wapp).
 
 > [!NOTE]
-> Самостоятельно поддерживаемый форк проекта [`dentra/esphome-tion`](https://github.com/dentra/esphome-tion) с переработанным **C++ PI-контроллером CO2 (`v1.4.8`)**, реальными таблицами производительности по замерам `Testo 425` и готовыми профилями настройки (`6-speed` / `4-speed` / `Custom`).
+> Самостоятельно поддерживаемый форк проекта [`dentra/esphome-tion`](https://github.com/dentra/esphome-tion) с переработанным **C++ PI-контроллером CO2 (`v1.5.0`)**: авторасчет коэффициентов по Модели v2.2 из таблиц производительности `Testo 425`, объема комнаты, уставки и `min_fan_speed`, нативные сущности Home Assistant (`Auto` / `Custom`, `Auto Room Volume`) и безударная передача параметров.
 
 Управление бризерами Tion с помощью ESP в вашей системе управления умным домом.
 
@@ -59,7 +59,7 @@ English version of this page is available via [google translate](https://github-
 - Сброс ресурса фильтров (кроме O2)
 - Подтверждение сброса ресурса фильтра (кроме O2)
 - Работа в режиме KIV (только Lite, при температуре выше 5°C и выключенном обогревателе)
-- Автоматическое поддержание уровня CO2 встроенным C++ PI-контроллером (`v1.4.8`) с профилями для 6- и 4-скоростных моделей
+- Автоматическое поддержание уровня CO2 встроенным C++ PI-контроллером (`v1.5.0`) с авторасчетом коэффициентов (`Auto` / `Custom`)
 
 Дополнительно осуществляется мониторинг следующих показателей:
 
