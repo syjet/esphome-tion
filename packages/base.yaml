@@ -2,7 +2,7 @@ substitutions:
   # project version
   project_version: "2026.11.1"
   # project branch
-  project_branch: "master"
+  project_branch: "v1.4"
   # project git source
   project_source: github://syjet/esphome-tion@$project_branch
   # project source refresh interval
