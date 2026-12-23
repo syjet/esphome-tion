@@ -8,7 +8,7 @@ namespace tion {
 namespace auto_co2 {
 
 static const char *const TAG = "pi_controller";
-static const char *const PI_CONTROLLER_VERSION = "v1.5.0";
+static const char *const PI_CONTROLLER_VERSION = "v1.5.1";
 
 // Normalize IEEE-754 negative zero (-0.0f) to +0.0f for clean logs and deterministic comparisons.
 static inline float normalize_zero(float v) { return v == 0.0f ? 0.0f : v; }
@@ -74,6 +74,8 @@ void PIController::reset(float kp, float ti, int db, float min, float max) {
 float PIController::update(int setpoint, int current) {
   if (this->kp_ <= 0.0f || this->ti_ <= 0.0f || std::isnan(this->v_oa_min_) || std::isnan(this->v_oa_max_)) {
     TION_LOGW(TAG, "Incorrect parameters: kp=%f, ti=%f, min=%f, max=%f", this->kp_, this->ti_, this->v_oa_min_, this->v_oa_max_);
+    // Keep the last valid timestamp for gap detection, but skip integration across invalid samples.
+    this->interrupted_ = true;
     return 0.0f;
   }
 
@@ -95,9 +97,10 @@ float PIController::update(int setpoint, int current) {
     const uint32_t now = this->last_time_;
     this->reset();
     this->last_time_ = now;
-  } else {
+  } else if (!this->interrupted_) {
     dt_s = std::clamp(raw_dt_s, 0.0f, 120.0f);
   }
+  this->interrupted_ = false;
   float i = this->ib_;
   if (e_db != 0) {
     i += (dt_s / 60.0f) * e_db;

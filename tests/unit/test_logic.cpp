@@ -872,6 +872,48 @@ TEST_CASE("auto: PI state resets after auto off/on, boost, and CO2 sensor gap > 
   CHECK(b.api().get_state().get_fan_speed() >= 2);
 }
 
+TEST_CASE("auto: invalid PI samples interrupt integration without hiding a long gap") {
+  test::FakeClock::set(1000);
+  dentra::tion::auto_co2::PIController pi(0.22f, 12.0f, 15, 0.0f, 100.0f);
+  pi.update(800, 915);
+  test::FakeClock::advance(60000);
+  pi.update(800, 915);
+  REQUIRE(pi.get_ib() == doctest::Approx(-100.0f));
+  pi.set_max(NAN);
+  test::FakeClock::advance(170000);
+  CHECK(pi.update(800, 915) == 0.0f);
+  CHECK(pi.get_ib() == doctest::Approx(-100.0f));
+  SUBCASE("short interruption preserves integral and resumes on the next interval") {
+    pi.set_max(100.0f);
+    test::FakeClock::advance(10000);
+    pi.update(800, 915);
+    CHECK(pi.get_ib() == doctest::Approx(-100.0f));
+    test::FakeClock::advance(10000);
+    pi.update(800, 915);
+    CHECK(pi.get_ib() == doctest::Approx(-100.0f - 100.0f / 6.0f));
+  }
+  SUBCASE("over 600 seconds since last valid sample resets stale integral") {
+    test::FakeClock::advance(440000);
+    CHECK(pi.update(800, 915) == 0.0f);
+    pi.set_max(100.0f);
+    test::FakeClock::advance(10000);
+    CHECK(pi.update(800, 915) == doctest::Approx(22.0f));
+    CHECK(pi.get_ib() == 0.0f);
+  }
+}
+
+TEST_CASE("auto: PI returns to the minimum airflow baseline after negative demand") {
+  test::FakeClock::set(1000);
+  dentra::tion::auto_co2::PIController pi(0.25f, 12.0f, 15, 20.0f, 100.0f);
+  pi.update(800, 915);
+  test::FakeClock::advance(60000);
+  pi.update(800, 915);
+  REQUIRE(pi.get_ib() < 0.0f);
+  test::FakeClock::advance(10000);
+  CHECK(pi.update(800, 685) == doctest::Approx(20.0f));
+  CHECK(pi.get_ib() == doctest::Approx(-960.0f));
+}
+
 TEST_CASE("auto: negative db is clamped to 0") {
   dentra::tion::auto_co2::PIController pi(0.22f, 7.0f, -20, 0.0f, 90.0f);
   CHECK(pi.update(800, 800) == doctest::Approx(0.0f));
