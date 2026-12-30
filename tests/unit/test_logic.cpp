@@ -1231,3 +1231,66 @@ TEST_CASE("auto v1.5.0: Tion3sApi Invariants #1 and #2 (max_fan_speed and Bumple
   CHECK(api3s.get_auto_pi_kp() > kp_init);
   CHECK(vi() == doctest::Approx(vi_0).epsilon(0.01f));
 }
+
+TEST_CASE("3S PI: low CO2 samples drive the configured minimum and preserve Auto") {
+  struct Auto3s : Tion3sApi {
+    explicit Auto3s(uint8_t minimum) {
+      this->set_auto_setpoint(750);
+      this->set_auto_min_fan_speed(minimum);
+      this->set_auto_max_fan_speed(5);
+      this->set_auto_room_volume(43);
+      this->state_.auto_state = true;
+      this->state_.power_state = true;
+      this->state_.fan_speed = minimum == 2 ? 3 : 2;
+    }
+    void sample(uint16_t ppm) {
+      TionStateCall call(this);
+      if (this->auto_update(ppm, &call)) {
+        this->state_ = this->make_write_state_(&call);
+      }
+    }
+  };
+
+  for (uint8_t minimum : {0, 1, 2}) {
+    CAPTURE(minimum);
+    test::FakeClock::set(1000);
+    Auto3s api(minimum);
+    api.sample(0);
+    api.sample(5001);
+    REQUIRE(api.get_state().get_fan_speed() > minimum);
+    for (int i = 0; i < 65; ++i) {
+      test::FakeClock::advance(10000);
+      api.sample(i % 2 ? 399 : 200);
+    }
+    CHECK(api.get_state().get_fan_speed() == minimum);
+    CHECK(api.get_state().auto_state);
+    test::FakeClock::advance(10000);
+    api.sample(1000);
+    CHECK(api.get_state().get_fan_speed() > minimum);
+    CHECK(api.get_state().power_state);
+  }
+
+  Auto3s low(0), reference(0);
+  for (auto *api : {&low, &reference}) {
+    api->set_auto_setpoint(410);
+    api->set_auto_pi_data(0.2f, 10.0f, 5);
+    api->sample(510);
+  }
+  test::FakeClock::advance(60000);
+  low.sample(510);
+  reference.sample(510);
+  const float before = low.get_auto_pi_ib();
+  test::FakeClock::advance(60000);
+  low.sample(200);
+  reference.sample(400);
+  CHECK(low.get_auto_pi_ib() == doctest::Approx(before + 5.0f));
+  CHECK(low.get_auto_pi_ib() == doctest::Approx(reference.get_auto_pi_ib()));
+
+  Auto3s custom(1);
+  int calls = 0;
+  custom.set_auto_update_func([&](uint16_t) { ++calls; return 1; });
+  custom.sample(200);
+  CHECK(calls == 0);
+  custom.sample(400);
+  CHECK(calls == 1);
+}

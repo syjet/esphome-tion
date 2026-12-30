@@ -110,7 +110,7 @@ class TionApiComponent : public PollingComponent {
   const dentra::tion::TionState &state() const { return this->api_->get_state(); }
 
   void auto_update(float co2_value) {
-    if (!std::isfinite(co2_value) || co2_value < TION_AUTO_MIN_SETPOINT || co2_value > 5000.0f) {
+    if (!std::isfinite(co2_value) || co2_value < 1.0f || co2_value > 5000.0f) {
       return;
     }
     auto current_co2 = static_cast<uint16_t>(co2_value);

@@ -8,7 +8,7 @@ namespace tion {
 namespace auto_co2 {
 
 static const char *const TAG = "pi_controller";
-static const char *const PI_CONTROLLER_VERSION = "v1.5.1";
+static const char *const PI_CONTROLLER_VERSION = "v1.5.2";
 
 // Normalize IEEE-754 negative zero (-0.0f) to +0.0f for clean logs and deterministic comparisons.
 static inline float normalize_zero(float v) { return v == 0.0f ? 0.0f : v; }

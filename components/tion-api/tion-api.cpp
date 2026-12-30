@@ -1150,7 +1150,7 @@ bool TionApiBase::auto_update(uint16_t current, TionStateCall *call) {
     return false;
   }
 
-  if (current < TION_AUTO_MIN_SETPOINT || current > 5000) {
+  if (current == 0 || current > 5000 || (this->auto_update_func_ && current < TION_AUTO_MIN_SETPOINT)) {
     TION_LOGD(TAG, "Invalid co2 level: %u", current);
     return false;
   }
@@ -1168,7 +1168,8 @@ bool TionApiBase::auto_update(uint16_t current, TionStateCall *call) {
     }
   } else {
 #ifdef TION_ENABLE_PI_CONTROLLER
-    fan_speed = this->auto_pi_update_(current);
+    // Bound only the PI input. Keep the original reading available for diagnostics.
+    fan_speed = this->auto_pi_update_(std::max<uint16_t>(current, TION_AUTO_MIN_SETPOINT));
 #endif
   }
 
